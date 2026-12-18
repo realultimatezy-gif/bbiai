@@ -66,7 +66,7 @@ export default async (req) => {
     promptParts.push(`User message: ${message}`);
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
+      model: "gemini-2.5-flash",
       contents: promptParts.join("\n\n"),
       config: {
         systemInstruction: SYSTEM_PROMPT,
@@ -75,6 +75,7 @@ export default async (req) => {
 
     return Response.json({ reply: response.text });
   } catch (err) {
+    console.error("BBi AI function error:", err);
     return Response.json(
       {
         error:
