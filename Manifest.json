@@ -1,0 +1,16 @@
+{
+  "name": "BBi AI — Human Rights & Prevention",
+  "short_name": "BBi AI",
+  "description": "Human rights education, scam prevention, and citizen safety assistant by Behind Bars Human Rights Foundation.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B192C",
+  "theme_color": "#0B192C",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6e1.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    }
+  ]
+}
