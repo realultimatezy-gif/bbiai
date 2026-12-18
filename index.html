@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BBi AI — Human Rights & Prevention Assistant</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0B192C" />
+  <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f6e1.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -51,14 +54,17 @@
       </div>
 
       <nav class="hidden md:flex items-center bg-navy-950/70 p-1 rounded-xl border border-navy-700/70">
-        <button data-tab="chat" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-emerald-600 text-white">
+        <button data-tab="chat" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-emerald-600 text-white">
           <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i> AI Assistant
         </button>
-        <button data-tab="about" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white">
+        <button data-tab="checklists" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="check-square" class="w-3.5 h-3.5"></i> Checklists
+        </button>
+        <button data-tab="about" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white">
           <i data-lucide="landmark" class="w-3.5 h-3.5"></i> About BBi
         </button>
-        <button data-tab="contacts" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white">
-          <i data-lucide="phone-call" class="w-3.5 h-3.5"></i> Contacts & Help
+        <button data-tab="contacts" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="phone-call" class="w-3.5 h-3.5"></i> Contacts
         </button>
       </nav>
 
@@ -120,7 +126,55 @@
       </form>
     </section>
 
-    <!-- TAB 2: ABOUT -->
+    <!-- TAB 2: SCENARIO CHECKLISTS -->
+    <section id="tab-checklists" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-navy-900 flex items-center gap-2">
+            <i data-lucide="map-pin-check" class="w-4 h-4 text-emerald-600"></i> Land Scam Prevention Checklist
+          </h2>
+        </div>
+        <div class="space-y-2 text-xs sm:text-sm text-slate-700">
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Verify title documents (C of O, Deed, Survey Plan) independently at the state land registry.</label>
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Confirm the seller’s identity matches the registered owner or valid Power of Attorney.</label>
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Do not pay cash to intermediaries or rush because of "urgent buyer" pressure.</label>
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Have an independent lawyer review the contract before signing or paying.</label>
+        </div>
+        <button class="ask-guide-btn mt-1 px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-emerald-600 transition" data-prompt="Walk me through the red flags of a land scam in Nigeria and what documents to verify before paying.">
+          Ask AI about my land case
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <h2 class="text-base font-bold text-navy-900 flex items-center gap-2">
+          <i data-lucide="home" class="w-4 h-4 text-emerald-600"></i> Rent & Tenancy Rights Checklist
+        </h2>
+        <div class="space-y-2 text-xs sm:text-sm text-slate-700">
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Always get a written tenancy agreement and dated payment receipts.</label>
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Know that a landlord cannot forcefully lock you out or throw out property without a court order.</label>
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Keep photos/videos of apartment condition on move-in day to protect your deposit.</label>
+        </div>
+        <button class="ask-guide-btn mt-1 px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-emerald-600 transition" data-prompt="My landlord is threatening to evict me without proper notice. What are my tenancy rights in Nigeria?">
+          Ask AI about my rent issue
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <h2 class="text-base font-bold text-navy-900 flex items-center gap-2">
+          <i data-lucide="shield" class="w-4 h-4 text-emerald-600"></i> Police Stop & Citizen Rights Checklist
+        </h2>
+        <div class="space-y-2 text-xs sm:text-sm text-slate-700">
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Stay calm, polite, and keep your hands visible during any stop.</label>
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> You have the right to know the reason for an arrest and to remain silent until a lawyer is present.</label>
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Bail is free by law; ask to inform a trusted family member or lawyer immediately.</label>
+        </div>
+        <button class="ask-guide-btn mt-1 px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-emerald-600 transition" data-prompt="What are my constitutional rights if stopped or arrested by the police in Nigeria?">
+          Ask AI about police rights
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 3: ABOUT -->
     <section id="tab-about" class="tab-panel hidden space-y-4">
       <div class="bg-navy-900 text-white rounded-2xl p-5 sm:p-6 border border-navy-800">
         <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
@@ -139,25 +193,28 @@
       </div>
     </section>
 
-    <!-- TAB 3: CONTACTS -->
+    <!-- TAB 4: CONTACTS -->
     <section id="tab-contacts" class="tab-panel hidden space-y-4">
       <div class="bg-navy-900 text-white rounded-2xl p-5 border border-navy-800 space-y-2">
         <h2 class="text-base sm:text-lg font-bold">Behind Bars Human Rights (BBi)</h2>
         <p class="text-xs sm:text-sm text-slate-300">Head Office: No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria.</p>
-        <p class="text-xs text-emerald-300">Use the AI Assistant tab for general rights education, rent guidance, and scam checks.</p>
+        <p class="text-xs text-emerald-300">Use the AI Assistant or Checklists tabs for general rights education, rent guidance, and scam checks.</p>
       </div>
     </section>
   </main>
 
   <!-- Mobile Bottom Nav -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-3 py-1.5 px-2">
-    <button data-tab="chat" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white">
-      <i data-lucide="message-square-text" class="w-4 h-4 mb-0.5"></i> AI Assistant
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-4 py-1.5 px-1">
+    <button data-tab="chat" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold bg-emerald-600 text-white">
+      <i data-lucide="message-square-text" class="w-4 h-4 mb-0.5"></i> Assistant
     </button>
-    <button data-tab="about" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[11px] font-semibold text-slate-600">
-      <i data-lucide="landmark" class="w-4 h-4 mb-0.5"></i> About BBi
+    <button data-tab="checklists" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold text-slate-600">
+      <i data-lucide="check-square" class="w-4 h-4 mb-0.5"></i> Checklists
     </button>
-    <button data-tab="contacts" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[11px] font-semibold text-slate-600">
+    <button data-tab="about" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold text-slate-600">
+      <i data-lucide="landmark" class="w-4 h-4 mb-0.5"></i> About
+    </button>
+    <button data-tab="contacts" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold text-slate-600">
       <i data-lucide="phone-call" class="w-4 h-4 mb-0.5"></i> Contacts
     </button>
   </nav>
@@ -173,6 +230,8 @@
     const toast = document.getElementById("toast");
     const toastText = document.getElementById("toastText");
 
+    let conversationHistory = [];
+
     const WELCOME_TEXT = {
       English: "Welcome to BBi AI. Ask me about human rights in Nigeria, tenancy and rent laws, land-scam checks, or citizen safety.",
       "Nigerian Pidgin": "Welcome to BBi AI. Ask me anything about human rights for Nigeria, rent matter, land scam check, or how to stay safe.",
@@ -187,7 +246,56 @@
       setTimeout(() => toast.classList.add("hidden"), 2200);
     }
 
-    function addMessage(text, sender = "bot") {
+    function switchTab(target) {
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById(`tab-${target}`).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        const active = b.dataset.tab === target;
+        b.classList.toggle("bg-emerald-600", active);
+        b.classList.toggle("text-white", active);
+        b.classList.toggle("text-slate-300", !active && b.closest("header"));
+        b.classList.toggle("text-slate-600", !active && b.closest("nav.md\\:hidden"));
+      });
+    }
+
+    function attachBotActions(container, getText) {
+      const bar = document.createElement("div");
+      bar.className = "mt-2 flex items-center gap-3 text-[11px] font-medium text-slate-500";
+      bar.innerHTML = `
+        <button type="button" class="copy-btn flex items-center gap-1 hover:text-navy-900 transition"><i data-lucide="copy" class="w-3 h-3"></i> Copy</button>
+        <button type="button" class="share-btn flex items-center gap-1 hover:text-navy-900 transition"><i data-lucide="share-2" class="w-3 h-3"></i> Share</button>
+        <button type="button" class="listen-btn flex items-center gap-1 hover:text-navy-900 transition"><i data-lucide="volume-2" class="w-3 h-3"></i> Listen</button>
+      `;
+
+      bar.querySelector(".copy-btn").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(getText());
+          showToast("Copied to clipboard");
+        } catch {
+          showToast("Copy failed");
+        }
+      });
+
+      bar.querySelector(".share-btn").addEventListener("click", async () => {
+        const text = getText();
+        if (navigator.share) {
+          try { await navigator.share({ title: "BBi AI Guidance", text }); } catch {}
+        } else {
+          try { await navigator.clipboard.writeText(text); showToast("Copied for sharing"); } catch {}
+        }
+      });
+
+      bar.querySelector(".listen-btn").addEventListener("click", () => {
+        if (!("speechSynthesis" in window)) { showToast("Audio not supported"); return; }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(getText());
+        window.speechSynthesis.speak(utter);
+      });
+
+      container.appendChild(bar);
+    }
+
+    function addMessage(text, sender = "bot", withActions = true) {
       const wrapper = document.createElement("div");
       wrapper.className = `msg-enter flex ${sender === "user" ? "justify-end" : "justify-start gap-2.5"}`;
       if (sender === "bot") {
@@ -195,71 +303,19 @@
           <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
           </div>
-          <div class="max-w-[82%] rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-4 py-3 text-sm text-slate-800 shadow-sm whitespace-pre-wrap leading-relaxed"></div>
+          <div class="max-w-[82%] min-w-0">
+            <div class="msg-body rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-4 py-3 text-sm text-slate-800 shadow-sm whitespace-pre-wrap leading-relaxed"></div>
+          </div>
         `;
-        wrapper.querySelector("div.max-w-\\[82\\%\\]").textContent = text;
+        const body = wrapper.querySelector(".msg-body");
+        body.textContent = text;
+        if (withActions) attachBotActions(wrapper.querySelector(".max-w-\\[82\\%\\]"), () => body.textContent);
       } else {
         wrapper.innerHTML = `
-          <div class="max-w-[82%] rounded-2xl rounded-tr-sm bg-navy-900 text-white px-4 py-3 text-sm shadow-sm whitespace-pre-wrap leading-relaxed"></div>
+          <div class="msg-body max-w-[82%] rounded-2xl rounded-tr-sm bg-navy-900 text-white px-4 py-3 text-sm shadow-sm whitespace-pre-wrap leading-relaxed"></div>
         `;
-        wrapper.querySelector("div").textContent = text;
+        wrapper.querySelector(".msg-body").textContent = text;
       }
       chatMessages.appendChild(wrapper);
       lucide.createIcons();
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-      return wrapper;
-    }
-
-    function resetChat() {
-      chatMessages.innerHTML = "";
-      addMessage(WELCOME_TEXT[langSelect.value] || WELCOME_TEXT.English, "bot");
-    }
-
-    async function sendMessage(text) {
-      const clean = text.trim();
-      if (!clean) return;
-      addMessage(clean, "user");
-      chatInput.value = "";
-
-      const thinking = addMessage("Thinking...", "bot");
-      const box = thinking.querySelector("div.max-w-\\[82\\%\\]");
-
-      try {
-        const res = await fetch("/.netlify/functions/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: clean, language: langSelect.value })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Request failed");
-        box.textContent = data.reply || "No response received.";
-      } catch {
-        box.textContent = "Unable to connect right now. Please try again.";
-      }
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-
-    chatForm.addEventListener("submit", (e) => { e.preventDefault(); sendMessage(chatInput.value); });
-    document.querySelectorAll(".chip-btn").forEach((b) => b.addEventListener("click", () => sendMessage(b.dataset.prompt)));
-    langSelect.addEventListener("change", () => { showToast(`Language: ${langSelect.value}`); resetChat(); });
-    clearChatBtn.addEventListener("click", resetChat);
-
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
-        document.getElementById(`tab-${target}`).classList.remove("hidden");
-        document.querySelectorAll(".tab-btn").forEach((b) => {
-          const active = b.dataset.tab === target;
-          b.classList.toggle("bg-emerald-600", active);
-          b.classList.toggle("text-white", active);
-          b.classList.toggle("text-slate-300", !active && b.closest("header"));
-          b.classList.toggle("text-slate-600", !active && b.closest("nav.md\\:hidden"));
-        });
-      });
-    });
-
-    resetChat();
-  </script>
-</body>
-</html>
+      chatMessages.scrollTop = chatMes
