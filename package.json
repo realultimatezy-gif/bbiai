@@ -1,0 +1,7 @@
+{
+  "name": "bbi-ai",
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "latest"
+  }
+}
