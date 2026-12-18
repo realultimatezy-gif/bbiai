@@ -253,7 +253,7 @@
         b.classList.toggle("bg-emerald-600", active);
         b.classList.toggle("text-white", active);
         b.classList.toggle("text-slate-300", !active && Boolean(b.closest("header")));
-        b.classList.toggle("text-slate-600", !active && Boolean(b.closest("nav.md\\:hidden")));
+        b.classList.toggle("text-slate-600", !active && !b.closest("header"));
       });
     }
 
@@ -292,7 +292,106 @@
       const wrapper = document.createElement("div");
       wrapper.className = "msg-enter flex " + (sender === "user" ? "justify-end" : "justify-start gap-2.5");
       if (sender === "bot") {
-        wrapper.innerHTML =
-          '<img src="/logo.png" alt="BBi" class="w-8 h-8 rounded-full object-cover border border-emerald-500/40 shrink-0 mt-0.5 bg-white" onerror="this.style.display=\'none\'" />' +
-          '<div class="msg-col max-w-[82%] min-w-0">' +
-            '<div class="msg-b
+        const img = document.createElement("img");
+        img.src = "/logo.png";
+        img.alt = "BBi";
+        img.className = "w-8 h-8 rounded-full object-cover border border-emerald-500/40 shrink-0 mt-0.5 bg-white";
+        img.onerror = function () { img.style.display = "none"; };
+        const col = document.createElement("div");
+        col.className = "msg-col max-w-[82%] min-w-0";
+        const bubble = document.createElement("div");
+        bubble.className = "px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap";
+        bubble.textContent = text;
+        col.appendChild(bubble);
+        wrapper.appendChild(img);
+        wrapper.appendChild(col);
+        if (withActions) attachBotActions(col, () => bubble.textContent);
+      } else {
+        const bubble = document.createElement("div");
+        bubble.className = "max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-navy-900 text-white text-sm leading-relaxed whitespace-pre-wrap";
+        bubble.textContent = text;
+        wrapper.appendChild(bubble);
+      }
+      chatMessages.appendChild(wrapper);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return wrapper;
+    }
+
+    async function sendMessage(text) {
+      text = (text || "").trim();
+      if (!text) return;
+      addMessage(text, "user");
+      chatInput.value = "";
+      const typing = addMessage("Thinking…", "bot", false);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            language: langSelect.value,
+            history: conversationHistory
+          })
+        });
+        const raw = await res.text();
+        let data = {};
+        try { data = JSON.parse(raw); } catch (e) {}
+        typing.remove();
+        if (!res.ok) {
+          addMessage("Error " + res.status + ": " + (data.error || raw.slice(0, 200)), "bot", false);
+          return;
+        }
+        const reply = data.reply || data.text || data.response || "No reply received.";
+        conversationHistory.push({ role: "user", content: text });
+        conversationHistory.push({ role: "assistant", content: reply });
+        conversationHistory = conversationHistory.slice(-12);
+        addMessage(reply, "bot", true);
+      } catch (err) {
+        typing.remove();
+        addMessage("Network error: " + err.message, "bot", false);
+      }
+    }
+
+    function resetChat() {
+      conversationHistory = [];
+      chatMessages.innerHTML = "";
+      addMessage(WELCOME_TEXT[langSelect.value] || WELCOME_TEXT.English, "bot", false);
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(chatInput.value);
+    });
+
+    document.querySelectorAll(".chip-btn").forEach((b) =>
+      b.addEventListener("click", () => sendMessage(b.dataset.prompt))
+    );
+
+    document.querySelectorAll(".ask-guide-btn").forEach((b) =>
+      b.addEventListener("click", () => {
+        switchTab("chat");
+        sendMessage(b.dataset.prompt);
+      })
+    );
+
+    document.querySelectorAll(".tab-btn").forEach((b) =>
+      b.addEventListener("click", () => switchTab(b.dataset.tab))
+    );
+
+    clearChatBtn.addEventListener("click", resetChat);
+    langSelect.addEventListener("change", resetChat);
+
+    closeWelcomeBtn.addEventListener("click", () => {
+      welcomeModal.classList.add("hidden");
+      try { sessionStorage.setItem("bbi_welcome_seen", "1"); } catch (e) {}
+    });
+
+    (function init() {
+      let seen = false;
+      try { seen = sessionStorage.getItem("bbi_welcome_seen") === "1"; } catch (e) {}
+      if (!seen) welcomeModal.classList.remove("hidden");
+      resetChat();
+    })();
+  </script>
+</body>
+</html>
