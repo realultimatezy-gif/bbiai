@@ -1,7 +1,9 @@
 {
-  "name": "bbi-ai",
+  "name": "bbiai",
+  "version": "1.0.0",
+  "private": true,
   "type": "module",
   "dependencies": {
-    "@google/genai": "latest"
+    "@google/genai": "^1.0.0"
   }
 }
