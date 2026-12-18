@@ -1,7 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
-
-const ai = new GoogleGenAI({});
-
 const SYSTEM_PROMPT = `
 You are BBi AI, the official human rights education, scam prevention, and citizen safety assistant for Behind Bars Human Rights Foundation (BBi).
 
@@ -38,8 +34,18 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured on Vercel." });
+  }
+
   try {
-    const { message, language = "English", history = [] } = req.body || {};
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
+    const { message, language = "English", history = [] } = body;
+
+    if (!message || typeof message !== "string") {
+      return res.status(400).json({ error: "Message is required." });
+    }
 
     const safeHistory = Array.isArray(history)
       ? history
@@ -65,15 +71,33 @@ export default async function handler(req, res) {
 
     promptParts.push(`User message: ${message}`);
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: promptParts.join("\n\n"),
-      config: {
-        systemInstruction: SYSTEM_PROMPT,
-      },
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const geminiRes = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: "user", parts: [{ text: promptParts.join("\n\n") }] }],
+      }),
     });
 
-    return res.status(200).json({ reply: response.text });
+    const data = await geminiRes.json();
+
+    if (!geminiRes.ok) {
+      console.error("Gemini API error:", data);
+      return res.status(geminiRes.status).json({
+        error: data?.error?.message || "Gemini API request failed.",
+      });
+    }
+
+    const reply =
+      data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || "")
+        .join("")
+        .trim() || "No response received.";
+
+    return res.status(200).json({ reply });
   } catch (err) {
     console.error("BBi AI function error:", err);
     return res.status(500).json({
