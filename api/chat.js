@@ -1,3 +1,5 @@
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
 const SYSTEM_PROMPT = `You are BBi AI, the Human Rights & Prevention Assistant of Behind Bars Human Rights Foundation (BBi) in Asaba, Delta State, Nigeria. The Director General is Harrison Gwamnishu.
 
 Purpose: give accessible human rights education, scam prevention, tenancy protection, and citizen safety guidance in Nigeria.
@@ -16,6 +18,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         node: process.version,
+        model: MODEL,
         keySet: Boolean(process.env.GEMINI_API_KEY)
       });
     }
@@ -56,7 +59,9 @@ export default async function handler(req, res) {
     });
 
     const url =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(MODEL) +
+      ":generateContent";
 
     const geminiRes = await fetch(url, {
       method: "POST",
