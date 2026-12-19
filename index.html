@@ -203,6 +203,7 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
       return escaped
+        .replace(/^#{1,6}\s+(.*)$/gm, "<strong class='text-white font-semibold block mt-1'>$1</strong>")
         .replace(/\*\*(.*?)\*\*/g, "<strong class='text-white font-semibold'>$1</strong>")
         .replace(/^\* /gm, "• ");
     }
