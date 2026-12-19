@@ -1,4 +1,4 @@
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 const MAX_MESSAGE_CHARS = 1200;
 const MAX_HISTORY_ITEMS = 12;
