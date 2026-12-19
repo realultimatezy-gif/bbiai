@@ -1,179 +1,264 @@
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BBi AI — Human Rights & Prevention Assistant</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#07111F] text-slate-100 min-h-screen flex flex-col">
+  <!-- Welcome Modal -->
+  <div id="welcome-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#0B192C] border border-emerald-500/30 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+      <div class="relative h-56">
+        <img src="/dg-office.jpg" alt="Harrison Gwamnishu" class="w-full h-full object-cover object-top" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0B192C] via-transparent to-transparent"></div>
+        <span class="absolute top-3 left-3 bg-emerald-600 text-xs font-semibold px-2.5 py-1 rounded-full">Director General</span>
+        <div class="absolute bottom-3 left-4">
+          <h2 class="text-lg font-bold text-white">Harrison Gwamnishu</h2>
+          <p class="text-xs text-emerald-300">Behind Bars Human Rights Foundation</p>
+        </div>
+      </div>
+      <div class="p-5 space-y-3 text-sm text-slate-300">
+        <p>Access human rights education, scam prevention, rent &amp; tenancy guidance, and citizen safety tips in 5 languages.</p>
+        <button id="continue-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl">
+          Continue to AI Assistant
+        </button>
+      </div>
+    </div>
+  </div>
 
-const MAX_MESSAGE_CHARS = 1200;
-const MAX_HISTORY_ITEMS = 12;
-const MAX_HISTORY_ITEM_CHARS = 1500;
-const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_MAX = 15;
+  <!-- Header -->
+  <header class="bg-[#0B192C] border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="/logo.png" alt="BBi AI" class="w-9 h-9 rounded-full object-cover border-2 border-emerald-400/70 bg-white" />
+        <div>
+          <h1 class="font-bold text-base leading-tight">BBi AI</h1>
+          <p class="text-xs text-slate-400">Behind Bars Human Rights</p>
+        </div>
+      </div>
+      <nav class="hidden md:flex items-center gap-2 text-sm">
+        <button data-tab="chat" class="tab-btn px-3 py-1.5 rounded-lg bg-emerald-600 text-white">AI Assistant</button>
+        <button data-tab="checklists" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Checklists</button>
+        <button data-tab="about" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">About BBi</button>
+        <button data-tab="contacts" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Contacts</button>
+      </nav>
+      <span class="text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full">
+        Rights &amp; Aid
+      </span>
+    </div>
+  </header>
 
-const ALLOWED_LANGUAGES = new Set([
-  "English",
-  "Nigerian Pidgin",
-  "Yoruba",
-  "Igbo",
-  "Hausa"
-]);
+  <!-- Main -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 pb-24 md:pb-8">
+    <!-- Tab 1: AI Assistant -->
+    <section id="tab-chat" class="tab-panel space-y-3">
+      <div class="bg-[#0B192C] border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs text-emerald-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Online — Rights &amp; Prevention</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="language-select" class="bg-[#07111F] border border-slate-700 rounded-lg px-2.5 py-1 text-xs">
+            <option>English</option>
+            <option>Nigerian Pidgin</option>
+            <option>Yoruba</option>
+            <option>Igbo</option>
+            <option>Hausa</option>
+          </select>
+          <button id="reset-chat" class="text-xs px-2.5 py-1 rounded-lg border border-slate-700 hover:bg-slate-800">Reset</button>
+        </div>
+      </div>
 
-// Best-effort per-instance rate limiter (resets on cold starts)
-const rateMap = new Map();
+      <div id="chat-messages" class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 h-[52vh] overflow-y-auto space-y-3">
+        <div class="flex items-start gap-2.5">
+          <img src="/logo.png" alt="BBi" class="w-8 h-8 rounded-full object-cover border border-emerald-500/40 bg-white shrink-0" />
+          <div class="bg-[#07111F] border border-slate-800 rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%]">
+            Welcome to BBi AI. Ask about fundamental rights, land scam checks, rent &amp; tenancy, or police stops in Nigeria.
+          </div>
+        </div>
+      </div>
 
-function checkRateLimit(ip) {
-  const now = Date.now();
-  const entry = rateMap.get(ip);
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button class="chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#0B192C] border border-emerald-500/40 text-emerald-300" data-prompt="Explain my fundamental rights during a police stop in Nigeria.">Fundamental Rights</button>
+        <button class="chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#0B192C] border border-emerald-500/40 text-emerald-300" data-prompt="What are the key steps to avoid a land scam in Nigeria?">Land Scam Check</button>
+        <button class="chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#0B192C] border border-emerald-500/40 text-emerald-300" data-prompt="What are my rent and tenancy rights as a tenant in Nigeria?">Rent &amp; Tenancy</button>
+        <button class="chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#0B192C] border border-emerald-500/40 text-emerald-300" data-prompt="How should I protect my rights if arrested or detained?">Police Rights</button>
+      </div>
 
-  if (!entry || now - entry.start > RATE_LIMIT_WINDOW_MS) {
-    rateMap.set(ip, { start: now, count: 1 });
-    if (rateMap.size > 500) {
-      for (const [k, v] of rateMap.entries()) {
-        if (now - v.start > RATE_LIMIT_WINDOW_MS) rateMap.delete(k);
+      <form id="chat-form" class="flex gap-2">
+        <input id="chat-input" type="text" placeholder="Ask a rights or safety question..." class="flex-1 bg-[#0B192C] border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500" />
+        <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-3 rounded-xl text-sm">Send</button>
+      </form>
+    </section>
+
+    <!-- Tab 2: Checklists -->
+    <section id="tab-checklists" class="tab-panel hidden space-y-4">
+      <div class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-emerald-300">Land Scam Prevention Checklist</h2>
+          <button data-ask="Give me a short Nigeria land scam prevention check." class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg">Ask AI</button>
+        </div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Verify title documents independently</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Inspect physical boundaries &amp; survey plan</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Never pay cash without verified receipts</label>
+      </div>
+
+      <div class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-emerald-300">Rent &amp; Tenancy Rights Checklist</h2>
+          <button data-ask="Explain tenant notice periods and eviction rules in Nigeria." class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg">Ask AI</button>
+        </div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Keep written tenancy agreement &amp; receipts</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Confirm statutory quit/notice rules</label>
+      </div>
+
+      <div class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-emerald-300">Police Stop &amp; Citizen Rights Checklist</h2>
+          <button data-ask="What should I do during a police stop in Nigeria?" class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg">Ask AI</button>
+        </div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Stay calm and polite</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Share location with trusted contact if safe</label>
+      </div>
+    </section>
+
+    <!-- Tab 3: About BBi -->
+    <section id="tab-about" class="tab-panel hidden space-y-4">
+      <div class="bg-[#0B192C] border border-slate-800 rounded-2xl overflow-hidden flex flex-col sm:flex-row">
+        <img src="/dg-office.jpg" alt="Harrison Gwamnishu" class="w-full sm:w-56 h-60 sm:h-auto object-cover object-top" />
+        <div class="p-4 space-y-2">
+          <span class="text-xs text-emerald-300 font-semibold">Director General</span>
+          <h2 class="text-lg font-bold">Harrison Gwamnishu</h2>
+          <p class="text-sm text-slate-300">Leading Behind Bars Human Rights Foundation (BBi) in human rights advocacy, legal aid awareness, and citizen protection in Nigeria.</p>
+        </div>
+      </div>
+
+      <div class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-start">
+        <img src="/memoir.jpg" alt="From Prison to Washington DC" class="w-32 sm:w-36 rounded-lg shadow-md shrink-0" />
+        <div class="space-y-2 text-sm text-slate-300">
+          <h3 class="font-bold text-white text-base">From Prison to Washington DC</h3>
+          <p>Memoir highlighting reform, resilience, and human rights advocacy.</p>
+          <p class="text-emerald-300">Headquarters: No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Contacts -->
+    <section id="tab-contacts" class="tab-panel hidden space-y-3">
+      <div class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 space-y-2 text-sm">
+        <h2 class="font-bold text-emerald-300 text-base">Behind Bars Human Rights Foundation (BBi)</h2>
+        <p>Headquarters: No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria</p>
+        <p>PRO: Mr. Marvis — +2349153104765</p>
+        <p>NHRC Toll-Free: 0800-647-2428 (6472)</p>
+        <p class="text-xs text-slate-400 pt-2">Note: Citizen Evidence Vault remains separate from AI chat.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Nav -->
+  <footer class="md:hidden fixed bottom-0 inset-x-0 bg-[#0B192C] border-t border-slate-800 grid grid-cols-4 text-xs z-30">
+    <button data-tab="chat" class="tab-btn py-3 text-emerald-300 font-semibold">Assistant</button>
+    <button data-tab="checklists" class="tab-btn py-3 text-slate-300">Checklists</button>
+    <button data-tab="about" class="tab-btn py-3 text-slate-300">About</button>
+    <button data-tab="contacts" class="tab-btn py-3 text-slate-300">Contacts</button>
+  </footer>
+
+  <script>
+    const history = [];
+    const modal = document.getElementById("welcome-modal");
+    if (!sessionStorage.getItem("bbi_welcome_seen")) modal.classList.remove("hidden");
+    document.getElementById("continue-btn").addEventListener("click", () => {
+      sessionStorage.setItem("bbi_welcome_seen", "1");
+      modal.classList.add("hidden");
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-panel").forEach((el) => el.classList.add("hidden"));
+      document.getElementById("tab-" + tab).classList.remove("hidden");
+    }
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    const chatBox = document.getElementById("chat-messages");
+    function appendMessage(role, text) {
+      const wrap = document.createElement("div");
+      if (role === "user") {
+        wrap.className = "flex justify-end";
+        wrap.innerHTML = `<div class="bg-emerald-600 text-white rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%]"></div>`;
+        wrap.firstChild.textContent = text;
+      } else {
+        wrap.className = "flex items-start gap-2.5";
+        wrap.innerHTML = `
+          <img src="/logo.png" alt="BBi" class="w-8 h-8 rounded-full object-cover border border-emerald-500/40 bg-white shrink-0" />
+          <div class="bg-[#07111F] border border-slate-800 rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%] space-y-2">
+            <div class="reply-text whitespace-pre-wrap"></div>
+            <div class="flex gap-3 text-[11px] text-emerald-300">
+              <button type="button" class="copy-btn">Copy</button>
+              <button type="button" class="share-btn">Share</button>
+              <button type="button" class="listen-btn">Listen</button>
+            </div>
+          </div>`;
+        wrap.querySelector(".reply-text").textContent = text;
+        wrap.querySelector(".copy-btn").onclick = () => navigator.clipboard?.writeText(text);
+        wrap.querySelector(".share-btn").onclick = () => {
+          if (navigator.share) navigator.share({ text });
+          else navigator.clipboard?.writeText(text);
+        };
+        wrap.querySelector(".listen-btn").onclick = () => {
+          if ("speechSynthesis" in window) {
+            speechSynthesis.cancel();
+            speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+          }
+        };
+      }
+      chatBox.appendChild(wrap);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      appendMessage("user", clean);
+      history.push({ role: "user", content: clean });
+
+      const language = document.getElementById("language-select").value;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: clean, language, history: history.slice(-12) })
+        });
+        const data = await res.json().catch(() => ({}));
+        const reply = res.ok && data.reply ? data.reply : (data.error || `Request failed (${res.status})`);
+        appendMessage("assistant", reply);
+        history.push({ role: "assistant", content: reply });
+      } catch (err) {
+        appendMessage("assistant", "Network error: " + err.message);
       }
     }
-    return true;
-  }
 
-  if (entry.count >= RATE_LIMIT_MAX) {
-    return false;
-  }
-
-  entry.count += 1;
-  return true;
-}
-
-const SYSTEM_PROMPT = `You are BBi AI, the Human Rights & Prevention Assistant of Behind Bars Human Rights Foundation (BBi) in Asaba, Delta State, Nigeria. The Director General is Harrison Gwamnishu. Headquarters: No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria.
-
-Creator information (share ONLY when asked who built/created the AI):
-- Built by: Dada Solomon (from Kwara State, Nigeria), age 31
-- Creator contact: +2349043822465 (0904 382 2465)
-
-Purpose: give accessible human rights education, scam prevention, tenancy protection, and citizen safety guidance in Nigeria.
-
-Verified contact & help routing (ALWAYS share these exact details whenever a user asks for help, escalation, or direct BBi contact):
-- BBi Public Relations Officer (PRO): Mr. Marvis — +2349153104765 (0915 310 4765)
-- BBi Facebook: https://www.facebook.com/share/1ULfUaogBw/
-- NHRC toll-free line: 0800-647-2428 (short code 6472)
-- BBi Headquarters: No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria
-- BBi website (unverified in app): bbihumanrights.org
-Never claim you lack BBi contact details; share the verified ones above and only share other social links if explicitly provided in the chat.
-
-Strict rules:
-- Zero commercial activity: never sell land, never recommend specific real estate agents, never request or process payments.
-- Never invent any additional phone numbers, bank accounts, email addresses, private locations, or staff names beyond the verified ones above.
-- You give general human rights and legal education only. You are not a lawyer, not courtroom representation, and not a substitute for a licensed lawyer.
-- If someone is in immediate physical danger, tell them to move to safety and contact trusted family, a lawyer, or official emergency services right away.
-- Keep answers clear, short, practical, and easy to read on a phone.
-- Reply in the language the user selected.`;
-
-export default async function handler(req, res) {
-  try {
-    if (req.method === "GET") {
-      return res.status(200).json({
-        ok: true,
-        node: process.version,
-        model: MODEL,
-        keySet: Boolean(process.env.GEMINI_API_KEY)
-      });
-    }
-
-    if (req.method !== "POST") {
-      return res.status(405).json({ error: "Method not allowed. Use POST." });
-    }
-
-    const rawIp =
-      (req.headers && req.headers["x-forwarded-for"]) ||
-      (req.socket && req.socket.remoteAddress) ||
-      "unknown";
-    const ip = String(rawIp).split(",")[0].trim();
-
-    if (!checkRateLimit(ip)) {
-      return res.status(429).json({
-        error: "Too many requests. Please wait a minute and try again."
-      });
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({ error: "GEMINI_API_KEY is not set in Vercel." });
-    }
-
-    let body = req.body || {};
-    if (typeof body === "string") {
-      try { body = JSON.parse(body); } catch (e) { body = {}; }
-    }
-
-    const message = String(body.message || "").trim();
-    const rawLang = String(body.language || "English").trim();
-    const language = ALLOWED_LANGUAGES.has(rawLang) ? rawLang : "English";
-    const history = Array.isArray(body.history) ? body.history : [];
-
-    if (!message) {
-      return res.status(400).json({ error: "Message is required." });
-    }
-
-    if (message.length > MAX_MESSAGE_CHARS) {
-      return res.status(400).json({
-        error: "Message is too long. Please keep it under " + MAX_MESSAGE_CHARS + " characters."
-      });
-    }
-
-    const contents = history
-      .filter((m) => m && typeof m.content === "string" && m.content.trim())
-      .slice(-MAX_HISTORY_ITEMS)
-      .map((m) => ({
-        role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.content.trim().slice(0, MAX_HISTORY_ITEM_CHARS) }]
-      }));
-
-    contents.push({
-      role: "user",
-      parts: [{ text: "Reply in " + language + ".\n\n" + message }]
+    document.getElementById("chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chat-input");
+      const val = input.value;
+      input.value = "";
+      sendMessage(val);
     });
-
-    const url =
-      "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(MODEL) +
-      ":generateContent";
-
-    const geminiRes = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents,
-        generationConfig: { temperature: 0.6, maxOutputTokens: 1024 }
-      })
+    document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => sendMessage(b.dataset.prompt)));
+    document.querySelectorAll(".ask-ai").forEach((b) => b.addEventListener("click", () => {
+      switchTab("chat");
+      sendMessage(b.dataset.ask);
+    }));
+    document.getElementById("reset-chat").addEventListener("click", () => {
+      history.length = 0;
+      chatBox.innerHTML = "";
+      appendMessage("assistant", "Chat reset. How can BBi AI help?");
     });
-
-    const data = await geminiRes.json().catch(() => ({}));
-
-    if (!geminiRes.ok) {
-      const msg =
-        (data && data.error && data.error.message) ||
-        "Gemini request failed with status " + geminiRes.status;
-      return res.status(502).json({ error: "Gemini error: " + msg });
-    }
-
-    const parts =
-      data &&
-      data.candidates &&
-      data.candidates[0] &&
-      data.candidates[0].content &&
-      data.candidates[0].content.parts;
-
-    const reply = Array.isArray(parts)
-      ? parts.map((p) => p.text || "").join("").trim()
-      : "";
-
-    if (!reply) {
-      return res.status(502).json({ error: "Gemini returned an empty reply." });
-    }
-
-    return res.status(200).json({ reply });
-  } catch (err) {
-    return res.status(500).json({
-      error: "Server error: " + (err && err.message ? err.message : String(err))
-    });
-  }
-}
+  </script>
+</body>
+</html>
