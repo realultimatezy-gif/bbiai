@@ -1,658 +1,179 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BBi AI — Human Rights & Prevention Assistant</title>
-  <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#0B192C" />
-  <link rel="apple-touch-icon" href="/logo.png" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            navy: { 950: '#07111F', 900: '#0B192C', 800: '#132742', 700: '#1E3A5F' }
-          }
-        }
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+const MAX_MESSAGE_CHARS = 1200;
+const MAX_HISTORY_ITEMS = 12;
+const MAX_HISTORY_ITEM_CHARS = 1500;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX = 15;
+
+const ALLOWED_LANGUAGES = new Set([
+  "English",
+  "Nigerian Pidgin",
+  "Yoruba",
+  "Igbo",
+  "Hausa"
+]);
+
+// Best-effort per-instance rate limiter (resets on cold starts)
+const rateMap = new Map();
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const entry = rateMap.get(ip);
+
+  if (!entry || now - entry.start > RATE_LIMIT_WINDOW_MS) {
+    rateMap.set(ip, { start: now, count: 1 });
+    if (rateMap.size > 500) {
+      for (const [k, v] of rateMap.entries()) {
+        if (now - v.start > RATE_LIMIT_WINDOW_MS) rateMap.delete(k);
       }
-    };
-  </script>
-  <style>
-    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #F4F7FA; -webkit-tap-highlight-color: transparent; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @keyframes fadeInUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .msg-enter { animation: fadeInUp 0.2s ease-out forwards; }
-  </style>
-</head>
-<body class="text-slate-900 min-h-screen flex flex-col">
+    }
+    return true;
+  }
 
-  <!-- Toast -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-navy-900 text-white text-xs font-semibold shadow-lg border border-emerald-500/40">
-    <span id="toastText">Updated</span>
-  </div>
+  if (entry.count >= RATE_LIMIT_MAX) {
+    return false;
+  }
 
-  <!-- First-Visit Welcome Modal with DG Photo -->
-  <div id="welcomeModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-200">
-      <div class="relative h-56 bg-navy-900">
-        <img src="/dg-office.jpg" alt="Harrison Gwamnishu, Director General" class="w-full h-full object-cover object-top" onerror="this.style.display='none'" />
-        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/90 to-transparent p-4">
-          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500 text-white">Director General</span>
-          <h2 class="text-white font-bold text-lg leading-tight mt-1">Harrison Gwamnishu</h2>
-        </div>
-      </div>
-      <div class="p-4 space-y-3">
-        <p class="text-xs text-slate-600 leading-relaxed">
-          Welcome to <strong>BBi AI</strong> — Behind Bars Human Rights Foundation’s assistant for fundamental rights, tenancy protection, land-scam prevention, and citizen safety in Nigeria.
-        </p>
-        <button id="closeWelcomeBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
-          Continue to AI Assistant
-        </button>
-      </div>
-    </div>
-  </div>
+  entry.count += 1;
+  return true;
+}
 
-  <!-- Header -->
-  <header class="sticky top-0 z-40 bg-navy-900 text-white border-b border-navy-800 shadow-md">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <img src="/logo.png" alt="BBi AI" class="w-9 h-9 rounded-full object-cover border-2 border-emerald-400/70 bg-white shrink-0" onerror="this.style.display='none'" />
-        <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none truncate">BBi AI</h1>
-          <p class="text-[11px] text-slate-300 truncate mt-0.5">Behind Bars Human Rights</p>
-        </div>
-      </div>
+const SYSTEM_PROMPT = `You are BBi AI, the Human Rights & Prevention Assistant of Behind Bars Human Rights Foundation (BBi) in Asaba, Delta State, Nigeria. The Director General is Harrison Gwamnishu. Headquarters: No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria.
 
-      <nav class="hidden md:flex items-center bg-navy-950/70 p-1 rounded-xl border border-navy-700/70">
-        <button type="button" data-tab="chat" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">AI Assistant</button>
-        <button type="button" data-tab="checklists" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">Checklists</button>
-        <button type="button" data-tab="about" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">About BBi</button>
-        <button type="button" data-tab="contacts" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">Contacts</button>
-      </nav>
+Creator information (share ONLY when asked who built/created the AI):
+- Built by: Dada Solomon (from Kwara State, Nigeria), age 31
+- Creator contact: +2349043822465 (0904 382 2465)
 
-      <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        Rights &amp; Aid
-      </span>
-    </div>
-  </header>
+Purpose: give accessible human rights education, scam prevention, tenancy protection, and citizen safety guidance in Nigeria.
 
-  <!-- Main -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-4 pt-3 pb-24 md:pb-8 flex flex-col">
+Verified contact & help routing (ALWAYS share these exact details whenever a user asks for help, escalation, or direct BBi contact):
+- BBi Public Relations Officer (PRO): Mr. Marvis — +2349153104765 (0915 310 4765)
+- BBi Facebook: https://www.facebook.com/share/1ULfUaogBw/
+- NHRC toll-free line: 0800-647-2428 (short code 6472)
+- BBi Headquarters: No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria
+- BBi website (unverified in app): bbihumanrights.org
+Never claim you lack BBi contact details; share the verified ones above and only share other social links if explicitly provided in the chat.
 
-    <!-- TAB 1: CHAT -->
-    <section id="tab-chat" class="tab-panel flex-1 flex flex-col min-h-[calc(100vh-160px)] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <div id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-          <span id="statusText" class="text-xs font-semibold text-navy-900">BBi AI Online</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <select id="langSelect" aria-label="Select Language" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-navy-900 border border-slate-300 focus:outline-none focus:border-emerald-500">
-            <option value="English">English</option>
-            <option value="Nigerian Pidgin">Pidgin</option>
-            <option value="Yoruba">Yorùbá</option>
-            <option value="Igbo">Igbo</option>
-            <option value="Hausa">Hausa</option>
-          </select>
-          <button type="button" id="clearChatBtn" class="text-[11px] font-medium text-slate-600 hover:text-navy-900 px-2 py-1 rounded-lg hover:bg-slate-200/70 transition">
-            Reset
-          </button>
-        </div>
-      </div>
+Strict rules:
+- Zero commercial activity: never sell land, never recommend specific real estate agents, never request or process payments.
+- Never invent any additional phone numbers, bank accounts, email addresses, private locations, or staff names beyond the verified ones above.
+- You give general human rights and legal education only. You are not a lawyer, not courtroom representation, and not a substitute for a licensed lawyer.
+- If someone is in immediate physical danger, tell them to move to safety and contact trusted family, a lawyer, or official emergency services right away.
+- Keep answers clear, short, practical, and easy to read on a phone.
+- Reply in the language the user selected.`;
 
-      <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/40"></div>
+export default async function handler(req, res) {
+  try {
+    if (req.method === "GET") {
+      return res.status(200).json({
+        ok: true,
+        node: process.version,
+        model: MODEL,
+        keySet: Boolean(process.env.GEMINI_API_KEY)
+      });
+    }
 
-      <div class="px-3 pt-2.5 pb-1.5 bg-slate-50 border-t border-slate-200/80">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <button type="button" class="chip-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100" data-prompt="What are my fundamental human rights in Nigeria?">
-            Fundamental Rights
-          </button>
-          <button type="button" class="chip-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-navy-900 hover:border-emerald-500" data-prompt="How do I check for land scams before paying?">
-            Land Scam Check
-          </button>
-          <button type="button" class="chip-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-navy-900 hover:border-emerald-500" data-prompt="What are my rent and tenancy rights in Nigeria?">
-            Rent &amp; Tenancy
-          </button>
-          <button type="button" class="chip-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-navy-900 hover:border-emerald-500" data-prompt="If police stop me, what are my rights?">
-            Police Rights
-          </button>
-        </div>
-      </div>
+    if (req.method !== "POST") {
+      return res.status(405).json({ error: "Method not allowed. Use POST." });
+    }
 
-      <form id="chatForm" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
-        <input id="chatInput" type="text" autocomplete="off" placeholder="Ask in English, Pidgin, Yorùbá, Igbo, or Hausa..." class="flex-1 min-w-0 px-4 py-2.5 rounded-xl bg-slate-100 text-sm text-slate-900 placeholder:text-slate-400 border border-transparent focus:border-emerald-500 focus:bg-white focus:outline-none" />
-        <button type="submit" aria-label="Send message" class="shrink-0 w-10 h-10 rounded-xl bg-navy-900 hover:bg-emerald-600 text-white flex items-center justify-center shadow-sm active:scale-95">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-        </button>
-      </form>
-    </section>
+    const rawIp =
+      (req.headers && req.headers["x-forwarded-for"]) ||
+      (req.socket && req.socket.remoteAddress) ||
+      "unknown";
+    const ip = String(rawIp).split(",")[0].trim();
 
-    <!-- TAB 2: SCENARIO CHECKLISTS -->
-    <section id="tab-checklists" class="tab-panel hidden space-y-4">
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-        <h2 class="text-base font-bold text-navy-900">Land Scam Prevention Checklist</h2>
-        <div class="space-y-2 text-xs sm:text-sm text-slate-700">
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Verify title documents (C of O, Deed, Survey Plan) independently at the state land registry.</label>
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Confirm the seller’s identity matches the registered owner or valid Power of Attorney.</label>
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Do not pay cash to intermediaries or rush because of "urgent buyer" pressure.</label>
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Have an independent lawyer review the contract before signing or paying.</label>
-        </div>
-        <button type="button" class="ask-guide-btn mt-1 px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-emerald-600" data-prompt="Walk me through the red flags of a land scam in Nigeria and what documents to verify before paying.">
-          Ask AI about my land case
-        </button>
-      </div>
+    if (!checkRateLimit(ip)) {
+      return res.status(429).json({
+        error: "Too many requests. Please wait a minute and try again."
+      });
+    }
 
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-        <h2 class="text-base font-bold text-navy-900">Rent &amp; Tenancy Rights Checklist</h2>
-        <div class="space-y-2 text-xs sm:text-sm text-slate-700">
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Always get a written tenancy agreement and dated payment receipts.</label>
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Know that a landlord cannot forcefully lock you out or throw out property without a court order.</label>
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Keep photos/videos of apartment condition on move-in day to protect your deposit.</label>
-        </div>
-        <button type="button" class="ask-guide-btn mt-1 px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-emerald-600" data-prompt="My landlord is threatening to evict me without proper notice. What are my tenancy rights in Nigeria?">
-          Ask AI about my rent issue
-        </button>
-      </div>
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: "GEMINI_API_KEY is not set in Vercel." });
+    }
 
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-        <h2 class="text-base font-bold text-navy-900">Police Stop &amp; Citizen Rights Checklist</h2>
-        <div class="space-y-2 text-xs sm:text-sm text-slate-700">
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Stay calm, polite, and keep your hands visible during any stop.</label>
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> You have the right to know the reason for an arrest and to remain silent until a lawyer is present.</label>
-          <label class="flex items-start gap-2.5 cursor-pointer"><input type="checkbox" class="mt-0.5 accent-emerald-600" /> Bail is free by law; ask to inform a trusted family member or lawyer immediately.</label>
-        </div>
-        <button type="button" class="ask-guide-btn mt-1 px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-emerald-600" data-prompt="What are my constitutional rights if stopped or arrested by the police in Nigeria?">
-          Ask AI about police rights
-        </button>
-      </div>
-    </section>
+    let body = req.body || {};
+    if (typeof body === "string") {
+      try { body = JSON.parse(body); } catch (e) { body = {}; }
+    }
 
-    <!-- TAB 3: ABOUT BBi -->
-    <section id="tab-about" class="tab-panel hidden space-y-4">
-      <div class="bg-navy-900 text-white rounded-2xl overflow-hidden border border-navy-800 sm:flex">
-        <img src="/dg-office.jpg" alt="Harrison Gwamnishu" class="w-full sm:w-56 h-60 sm:h-auto object-cover object-top bg-navy-950" onerror="this.style.display='none'" />
-        <div class="p-5 flex flex-col justify-center">
-          <span class="inline-block w-fit px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-            Founder &amp; Director General
-          </span>
-          <h2 class="text-xl sm:text-2xl font-bold mt-2">Harrison Gwamnishu</h2>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-            Human rights advocate dedicated to social justice, wrongful incarceration reform, legal aid, and inmate welfare across Nigeria.
-          </p>
-        </div>
-      </div>
+    const message = String(body.message || "").trim();
+    const rawLang = String(body.language || "English").trim();
+    const language = ALLOWED_LANGUAGES.has(rawLang) ? rawLang : "English";
+    const history = Array.isArray(body.history) ? body.history : [];
 
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 sm:flex gap-5 items-center">
-        <img src="/memoir.jpg" alt="From Prison to Washington DC" class="w-32 sm:w-36 rounded-lg shadow-md border border-slate-200 mb-3 sm:mb-0" onerror="this.style.display='none'" />
-        <div class="space-y-2 text-xs sm:text-sm text-slate-700">
-          <h3 class="text-base font-bold text-navy-900">From Prison to Washington DC</h3>
-          <p class="leading-relaxed">Memoir of Harrison Gwamnishu — highlighting resilience, justice reform, and the mission behind Behind Bars Human Rights Foundation.</p>
-          <p class="text-slate-500 text-xs pt-1"><strong>Headquarters:</strong> No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria.</p>
-        </div>
-      </div>
-    </section>
+    if (!message) {
+      return res.status(400).json({ error: "Message is required." });
+    }
 
-    <!-- TAB 4: CONTACTS -->
-    <section id="tab-contacts" class="tab-panel hidden space-y-4">
+    if (message.length > MAX_MESSAGE_CHARS) {
+      return res.status(400).json({
+        error: "Message is too long. Please keep it under " + MAX_MESSAGE_CHARS + " characters."
+      });
+    }
 
-      <!-- BBi Head Office -->
-      <div class="bg-navy-900 text-white rounded-2xl p-5 border border-navy-800 space-y-3">
-        <h2 class="text-base sm:text-lg font-bold">Behind Bars Human Rights (BBi)</h2>
-        <div class="flex items-start justify-between gap-3 bg-navy-800/70 p-3 rounded-xl border border-navy-700/70">
-          <div>
-            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Head Office</p>
-            <p class="text-xs sm:text-sm text-white font-medium mt-0.5">No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria.</p>
-          </div>
-          <button type="button" class="copy-btn-static shrink-0 px-2.5 py-1.5 rounded-lg bg-navy-700 hover:bg-emerald-600 text-white text-[11px] font-semibold transition" data-copy="No. 202 Texas Plaza, Nnebisi Road, Asaba, Delta State, Nigeria" data-msg="Address copied">
-            Copy
-          </button>
-        </div>
-        <div class="flex items-center justify-between gap-3 bg-navy-800/70 p-3 rounded-xl border border-navy-700/70">
-          <div>
-            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Website</p>
-            <a href="https://bbihumanrights.org" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm text-emerald-300 hover:underline font-medium">bbihumanrights.org</a>
-          </div>
-          <button type="button" class="copy-btn-static shrink-0 px-2.5 py-1.5 rounded-lg bg-navy-700 hover:bg-emerald-600 text-white text-[11px] font-semibold transition" data-copy="https://bbihumanrights.org" data-msg="Website copied">
-            Copy
-          </button>
-        </div>
-        <p class="text-xs text-emerald-300">Use the AI Assistant or Checklists tabs for general rights education, rent guidance, and scam checks.</p>
-      </div>
+    const contents = history
+      .filter((m) => m && typeof m.content === "string" && m.content.trim())
+      .slice(-MAX_HISTORY_ITEMS)
+      .map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content.trim().slice(0, MAX_HISTORY_ITEM_CHARS) }]
+      }));
 
-      <!-- NHRC National Helpline -->
-      <div class="bg-white rounded-2xl p-5 border-2 border-emerald-500/40 shadow-sm space-y-3">
-        <div>
-          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 uppercase mb-1.5">Public Helpline</span>
-          <h3 class="text-base font-bold text-navy-900">National Human Rights Commission (NHRC)</h3>
-          <p class="text-xs text-slate-600 mt-0.5">Headquarters: No. 19 Aguiyi Ironsi Street, Maitama, Abuja. Free to all persons in Nigeria.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <a href="tel:08006472428" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shadow-sm">
-            Call 0800-647-2428 (toll-free)
-          </a>
-          <button type="button" class="copy-btn-static px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-semibold transition" data-copy="08006472428" data-msg="NHRC number copied">
-            Copy
-          </button>
-        </div>
-        <p class="text-[11px] text-slate-500">Short code: 6472 (toll-free). Office hours are generally Monday to Friday, 8am to 4pm.</p>
-      </div>
+    contents.push({
+      role: "user",
+      parts: [{ text: "Reply in " + language + ".\n\n" + message }]
+    });
 
-      <!-- NHRC State Offices finder -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h3 class="text-base font-bold text-navy-900">Key NHRC State Offices</h3>
-          <input id="officeSearch" type="text" autocomplete="off" placeholder="Filter state or city..." class="w-full sm:w-56 px-3 py-1.5 rounded-xl bg-slate-100 text-xs text-slate-900 border border-transparent focus:border-emerald-500 focus:bg-white focus:outline-none" />
-        </div>
-        <div id="officeList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-        <p class="text-[11px] text-slate-500 mt-3">For a state office’s own phone number and address, check the State Offices page at nigeriarights.gov.ng. BBi does not list numbers it has not verified.</p>
-      </div>
+    const url =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(MODEL) +
+      ":generateContent";
 
-      <!-- Safe Escalation -->
-      <div class="bg-amber-50 rounded-2xl p-5 border border-amber-200 shadow-sm">
-        <h3 class="text-base font-bold text-navy-900 mb-3">Safe Escalation Checklist (3 Steps Before Calling)</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
-          <div class="bg-white p-3.5 rounded-xl border border-amber-200/80">
-            <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center mb-2">1</span>
-            <h4 class="font-bold text-navy-900">Stay Safe First</h4>
-            <p class="text-xs text-slate-600 mt-1">Move away from immediate danger or confrontation before recording or placing calls.</p>
-          </div>
-          <div class="bg-white p-3.5 rounded-xl border border-amber-200/80">
-            <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center mb-2">2</span>
-            <h4 class="font-bold text-navy-900">Gather Evidence</h4>
-            <p class="text-xs text-slate-600 mt-1">Write down dates, times, names, and locations, and keep receipts, chats, or photos safe.</p>
-          </div>
-          <div class="bg-white p-3.5 rounded-xl border border-amber-200/80">
-            <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-center mb-2">3</span>
-            <h4 class="font-bold text-navy-900">Don't Pay Under Pressure</h4>
-            <p class="text-xs text-slate-600 mt-1">Avoid sending money to unknown middlemen promising quick "settlements" or "release".</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-700">
-        <h3 class="text-sm font-bold text-navy-900">Citizen Evidence Vault (Separate Module)</h3>
-        <p>Planned as a separate, transparent incident-recording PWA with explicit user consent and private review access—kept separate from AI chat.</p>
-      </div>
-    </section>
-  </main>
-
-  <!-- Mobile Bottom Nav -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-4 py-2 px-1">
-    <button type="button" data-tab="chat" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold bg-emerald-600 text-white">Assistant</button>
-    <button type="button" data-tab="checklists" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold text-slate-600">Checklists</button>
-    <button type="button" data-tab="about" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold text-slate-600">About</button>
-    <button type="button" data-tab="contacts" class="tab-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold text-slate-600">Contacts</button>
-  </nav>
-
-  <script>
-    const chatMessages = document.getElementById("chatMessages");
-    const chatForm = document.getElementById("chatForm");
-    const chatInput = document.getElementById("chatInput");
-    const langSelect = document.getElementById("langSelect");
-    const clearChatBtn = document.getElementById("clearChatBtn");
-    const toast = document.getElementById("toast");
-    const toastText = document.getElementById("toastText");
-    const welcomeModal = document.getElementById("welcomeModal");
-    const closeWelcomeBtn = document.getElementById("closeWelcomeBtn");
-    const statusText = document.getElementById("statusText");
-    const statusDot = document.getElementById("statusDot");
-    const officeList = document.getElementById("officeList");
-    const officeSearch = document.getElementById("officeSearch");
-
-    let conversationHistory = [];
-    let toastTimer;
-
-    const WELCOME_TEXT = {
-      English: "Welcome to BBi AI. Ask me about human rights in Nigeria, tenancy and rent laws, land-scam checks, or citizen safety.",
-      "Nigerian Pidgin": "Welcome to BBi AI. Ask me anything about human rights for Nigeria, rent matter, land scam check, or how to stay safe.",
-      Yoruba: "Ẹ káàbọ̀ sí BBi AI. Ẹ bí mi ní ohunkóhun nípa ẹ̀tọ́ ọmọnìyàn ní Nàìjíríà, òfin ilé gbígbé, tàbí ààbò aráàlú.",
-      Igbo: "Nnọọ na BBi AI. Jụọ m ihe ọ bụla gbasara ikike mmadụ na Naịjirịa, iwu ụlọ obibi, ma ọ bụ nchekwa ụmụ amaala.",
-      Hausa: "Barka da zuwa BBi AI. Tambaye ni duk abin da ya shafi haƙƙin ɗan adam a Najeriya, dokokin haya, ko tsaron ɗan ƙasa."
-    };
-
-    // Offline guide used only when the AI cannot be reached.
-    const NHRC_LINE = "NHRC toll-free line: 0800-647-2428.";
-    const FALLBACK = {
-      English: {
-        rights:
-          "Your fundamental rights in Nigeria (Chapter IV, 1999 Constitution):\n" +
-          "• Right to life (Sec. 33)\n• Dignity of the human person (Sec. 34)\n• Personal liberty (Sec. 35)\n• Fair hearing (Sec. 36)\n" +
-          "• Private and family life (Sec. 37)\n• Thought, conscience and religion (Sec. 38)\n• Expression (Sec. 39)\n" +
-          "• Peaceful assembly and association (Sec. 40)\n• Movement (Sec. 41)\n• Freedom from discrimination (Sec. 42)\n• Right to own property (Sec. 43)\n\n" +
-          "This is general education, not legal advice. " + NHRC_LINE,
-        land:
-          "Before you pay anything for land or property:\n" +
-          "1. Verify the survey plan and title documents (C of O, Deed) yourself at the state Lands Registry.\n" +
-          "2. Visit the land in person and ask neighbours quietly if there is any dispute.\n" +
-          "3. Confirm the seller is the registered owner or holds a valid Power of Attorney.\n" +
-          "4. Do not rush. If someone says \"another buyer is coming now\", pause for 72 hours. Urgency is a classic scam trick.\n" +
-          "5. Get a written agreement reviewed by an independent lawyer and pay by traceable bank transfer with receipts, never cash in a corner.\n\n" +
-          "BBi does not sell land or take commissions.",
-        rent:
-          "Your basic tenancy protections:\n" +
-          "• Insist on a written tenancy agreement and dated receipts for every payment.\n" +
-          "• A landlord cannot lawfully lock you out or throw out your property without proper notice and a court order.\n" +
-          "• Notice periods depend on your tenancy type and state law, so check your agreement and your state’s tenancy law.\n" +
-          "• Take photos or video of the apartment on move-in day to protect your deposit.\n" +
-          "• Keep every message and receipt as evidence.\n\n" +
-          "Speak to a licensed lawyer for your exact case. " + NHRC_LINE,
-        police:
-          "If police stop or arrest you:\n" +
-          "• Stay calm and polite, and keep your hands visible.\n" +
-          "• You have the right to know the reason for the arrest.\n" +
-          "• You have the right to remain silent and to speak to a lawyer. Do not sign any statement without one.\n" +
-          "• Bail is free by law. Nobody should demand payment for it.\n" +
-          "• Ask to inform a trusted family member or lawyer straight away.\n\n" +
-          "If you are in danger, move to safety and contact trusted people or emergency services. " + NHRC_LINE,
-        default:
-          "I cannot reach the AI right now. Please try again in a moment, or tap one of the topic buttons below for built-in guidance. " + NHRC_LINE
+    const geminiRes = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
       },
-      "Nigerian Pidgin": {
-        rights:
-          "Your basic rights for Nigeria (Chapter IV, 1999 Constitution):\n" +
-          "• Right to life (Sec. 33)\n• Dignity, no torture (Sec. 34)\n• Personal liberty, dem no fit arrest you anyhow (Sec. 35)\n• Fair hearing (Sec. 36)\n" +
-          "• Private and family life (Sec. 37)\n• Freedom of religion (Sec. 38)\n• Freedom to talk your mind (Sec. 39)\n" +
-          "• Peaceful assembly (Sec. 40)\n• Free movement (Sec. 41)\n• No discrimination (Sec. 42)\n• Right to own property (Sec. 43)\n\n" +
-          "Na general education, no be legal advice. " + NHRC_LINE,
-        land:
-          "Before you pay one kobo for land:\n" +
-          "1. Check the survey plan and title (C of O, Deed) yourself for Lands Registry.\n" +
-          "2. Go see the land with your own eyes and ask neighbours quietly if wahala dey.\n" +
-          "3. Confirm say the seller na the real owner or e get valid Power of Attorney.\n" +
-          "4. No rush. If dem talk say \"another buyer dey come now\", wait 72 hours. Na scammer trick be that.\n" +
-          "5. Make independent lawyer check the agreement and pay by bank transfer with receipt, no pay cash for corner.\n\n" +
-          "BBi no dey sell land or collect commission.",
-        rent:
-          "Your basic rights as tenant:\n" +
-          "• Make you get written agreement and receipt for every payment.\n" +
-          "• Landlord no fit lock you out or throw your load out without proper notice and court order.\n" +
-          "• Notice time depend on your tenancy and your state law, so check your agreement.\n" +
-          "• Snap photo or video of the house the day you enter, to protect your deposit.\n" +
-          "• Keep every message and receipt as evidence.\n\n" +
-          "Talk to licensed lawyer for your own case. " + NHRC_LINE,
-        police:
-          "If police stop or arrest you:\n" +
-          "• Stay calm, talk well, and make dem see your hands.\n" +
-          "• You get right to know why dem arrest you.\n" +
-          "• You fit keep quiet and ask for lawyer. No sign any statement without lawyer.\n" +
-          "• Bail na free by law. No pay anybody for am.\n" +
-          "• Ask make you inform family member or lawyer sharp sharp.\n\n" +
-          "If danger dey, move go safe place and call people you trust or emergency service. " + NHRC_LINE,
-        default:
-          "I no fit reach the AI now. Try again small time, or tap one of the topic buttons for built-in guide. " + NHRC_LINE
-      }
-    };
-
-    function pickFallback(query, language) {
-      const q = String(query || "").toLowerCase();
-      const set = FALLBACK[language] || FALLBACK.English;
-      let key = "default";
-      if (/(police|arrest|detain|bail|custody|stop me)/.test(q)) key = "police";
-      else if (/(rent|tenan|landlord|evict|lease|deposit)/.test(q)) key = "rent";
-      else if (/(land|scam|plot|survey|c of o|deed|property|agent)/.test(q)) key = "land";
-      else if (/(right|constitution|chapter|human)/.test(q)) key = "rights";
-      let text = set[key];
-      if (!FALLBACK[language] && key !== "default") {
-        text = "(Built-in guide is shown in English for this language.)\n\n" + text;
-      }
-      return text;
-    }
-
-    // NHRC state offices (only verified details are shown)
-    const STATE_OFFICES = [
-      { state: "Delta / Asaba", label: "NHRC Delta State Office", note: "Also visit BBi HQ: No. 202 Texas Plaza, Nnebisi Road, Asaba" },
-      { state: "Lagos", label: "NHRC Lagos State Office", note: "State complaint and inquiry desk" },
-      { state: "Rivers / Port Harcourt", label: "NHRC Rivers State Office", note: "State complaint and inquiry desk" },
-      { state: "Abuja / FCT", label: "NHRC Headquarters", note: "No. 19 Aguiyi Ironsi Street, Maitama, Abuja" },
-      { state: "Kano", label: "NHRC Kano State Office", note: "State complaint and inquiry desk" }
-    ];
-
-    function showToast(msg) {
-      toastText.textContent = msg;
-      toast.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add("hidden"), 2000);
-    }
-
-    async function copyText(text, okMsg) {
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast(okMsg || "Copied");
-      } catch (e) {
-        try {
-          const t = document.createElement("textarea");
-          t.value = text;
-          t.style.position = "fixed";
-          t.style.opacity = "0";
-          document.body.appendChild(t);
-          t.select();
-          document.execCommand("copy");
-          document.body.removeChild(t);
-          showToast(okMsg || "Copied");
-        } catch (e2) {
-          showToast("Copy failed");
-        }
-      }
-    }
-
-    function renderOffices(query) {
-      const q = String(query || "").trim().toLowerCase();
-      const list = STATE_OFFICES.filter((o) =>
-        o.state.toLowerCase().includes(q) ||
-        o.label.toLowerCase().includes(q) ||
-        o.note.toLowerCase().includes(q)
-      );
-      officeList.innerHTML = "";
-      if (!list.length) {
-        const empty = document.createElement("div");
-        empty.className = "sm:col-span-2 text-center py-5 text-xs text-slate-500";
-        empty.textContent = "No state office matched. Use the national toll-free line: 0800-647-2428.";
-        officeList.appendChild(empty);
-        return;
-      }
-      list.forEach((o) => {
-        const card = document.createElement("div");
-        card.className = "p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-2.5";
-
-        const top = document.createElement("div");
-        const st = document.createElement("span");
-        st.className = "text-[11px] font-bold text-emerald-700 uppercase tracking-wide";
-        st.textContent = o.state;
-        const lb = document.createElement("h4");
-        lb.className = "text-sm font-semibold text-navy-900 mt-0.5";
-        lb.textContent = o.label;
-        const nt = document.createElement("p");
-        nt.className = "text-[11px] text-slate-500 mt-0.5";
-        nt.textContent = o.note;
-        top.appendChild(st);
-        top.appendChild(lb);
-        top.appendChild(nt);
-
-        const row = document.createElement("div");
-        row.className = "flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60";
-        const call = document.createElement("a");
-        call.href = "tel:08006472428";
-        call.className = "text-xs font-bold text-navy-900 hover:text-emerald-600";
-        call.textContent = "Call national line";
-        const cp = document.createElement("button");
-        cp.type = "button";
-        cp.className = "px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-500 text-[11px] font-medium text-slate-700";
-        cp.textContent = "Copy";
-        cp.addEventListener("click", () => copyText("08006472428", "NHRC number copied"));
-        row.appendChild(call);
-        row.appendChild(cp);
-
-        card.appendChild(top);
-        card.appendChild(row);
-        officeList.appendChild(card);
-      });
-    }
-
-    function setStatus(online, label) {
-      statusText.textContent = label;
-      statusDot.className = "w-2 h-2 rounded-full " + (online ? "bg-emerald-500 animate-pulse" : "bg-amber-500");
-    }
-
-    function switchTab(target) {
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
-      document.getElementById("tab-" + target).classList.remove("hidden");
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        const active = b.dataset.tab === target;
-        b.classList.toggle("bg-emerald-600", active);
-        b.classList.toggle("text-white", active);
-        b.classList.toggle("text-slate-300", !active && Boolean(b.closest("header")));
-        b.classList.toggle("text-slate-600", !active && !b.closest("header"));
-      });
-    }
-
-    function attachBotActions(container, getText) {
-      const bar = document.createElement("div");
-      bar.className = "mt-2 flex items-center gap-3 text-[11px] font-medium text-slate-500";
-      bar.innerHTML =
-        '<button type="button" class="copy-btn hover:text-navy-900">Copy</button>' +
-        '<button type="button" class="share-btn hover:text-navy-900">Share</button>' +
-        '<button type="button" class="listen-btn hover:text-navy-900">Listen</button>';
-
-      bar.querySelector(".copy-btn").addEventListener("click", () => copyText(getText(), "Copied"));
-
-      bar.querySelector(".share-btn").addEventListener("click", async () => {
-        const text = getText();
-        if (navigator.share) {
-          try { await navigator.share({ title: "BBi AI", text }); } catch (e) {}
-        } else {
-          copyText(text, "Copied for sharing");
-        }
-      });
-
-      bar.querySelector(".listen-btn").addEventListener("click", () => {
-        if (!("speechSynthesis" in window)) { showToast("Audio not supported"); return; }
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(getText()));
-      });
-
-      container.appendChild(bar);
-    }
-
-    function addMessage(text, sender, withActions) {
-      const wrapper = document.createElement("div");
-      wrapper.className = "msg-enter flex " + (sender === "user" ? "justify-end" : "justify-start gap-2.5");
-      if (sender === "bot") {
-        const img = document.createElement("img");
-        img.src = "/logo.png";
-        img.alt = "BBi";
-        img.className = "w-8 h-8 rounded-full object-cover border border-emerald-500/40 shrink-0 mt-0.5 bg-white";
-        img.onerror = function () { img.style.display = "none"; };
-        const col = document.createElement("div");
-        col.className = "msg-col max-w-[82%] min-w-0";
-        const bubble = document.createElement("div");
-        bubble.className = "px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap";
-        bubble.textContent = text;
-        col.appendChild(bubble);
-        wrapper.appendChild(img);
-        wrapper.appendChild(col);
-        if (withActions) attachBotActions(col, () => bubble.textContent);
-      } else {
-        const bubble = document.createElement("div");
-        bubble.className = "max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-navy-900 text-white text-sm leading-relaxed whitespace-pre-wrap";
-        bubble.textContent = text;
-        wrapper.appendChild(bubble);
-      }
-      chatMessages.appendChild(wrapper);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-      return wrapper;
-    }
-
-    async function sendMessage(text) {
-      text = (text || "").trim();
-      if (!text) return;
-      addMessage(text, "user");
-      chatInput.value = "";
-      const typing = addMessage("Thinking…", "bot", false);
-      const language = langSelect.value;
-      try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: text,
-            language: language,
-            history: conversationHistory
-          })
-        });
-        const raw = await res.text();
-        let data = {};
-        try { data = JSON.parse(raw); } catch (e) {}
-        if (!res.ok) {
-          throw new Error("Error " + res.status + ": " + (data.error || raw.slice(0, 160)));
-        }
-        const reply = data.reply || data.text || data.response;
-        if (!reply) throw new Error("No reply received.");
-        typing.remove();
-        conversationHistory.push({ role: "user", content: text });
-        conversationHistory.push({ role: "assistant", content: reply });
-        conversationHistory = conversationHistory.slice(-12);
-        setStatus(true, "BBi AI Online");
-        addMessage(reply, "bot", true);
-      } catch (err) {
-        typing.remove();
-        setStatus(false, "Offline Guide Active");
-        const note = "\n\n(Built-in guide shown because the AI could not be reached. " + err.message + ")";
-        addMessage(pickFallback(text, language) + note, "bot", true);
-      }
-    }
-
-    function resetChat() {
-      conversationHistory = [];
-      chatMessages.innerHTML = "";
-      setStatus(true, "BBi AI Online");
-      addMessage(WELCOME_TEXT[langSelect.value] || WELCOME_TEXT.English, "bot", false);
-    }
-
-    chatForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      sendMessage(chatInput.value);
-    });
-
-    document.querySelectorAll(".chip-btn").forEach((b) =>
-      b.addEventListener("click", () => sendMessage(b.dataset.prompt))
-    );
-
-    document.querySelectorAll(".ask-guide-btn").forEach((b) =>
-      b.addEventListener("click", () => {
-        switchTab("chat");
-        sendMessage(b.dataset.prompt);
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents,
+        generationConfig: { temperature: 0.6, maxOutputTokens: 1024 }
       })
-    );
-
-    document.querySelectorAll(".copy-btn-static").forEach((b) =>
-      b.addEventListener("click", () => copyText(b.dataset.copy, b.dataset.msg))
-    );
-
-    document.querySelectorAll(".tab-btn").forEach((b) =>
-      b.addEventListener("click", () => switchTab(b.dataset.tab))
-    );
-
-    officeSearch.addEventListener("input", () => renderOffices(officeSearch.value));
-
-    clearChatBtn.addEventListener("click", resetChat);
-    langSelect.addEventListener("change", resetChat);
-
-    closeWelcomeBtn.addEventListener("click", () => {
-      welcomeModal.classList.add("hidden");
-      try { sessionStorage.setItem("bbi_welcome_seen", "1"); } catch (e) {}
     });
 
-    (function init() {
-      let seen = false;
-      try { seen = sessionStorage.getItem("bbi_welcome_seen") === "1"; } catch (e) {}
-      if (!seen) welcomeModal.classList.remove("hidden");
-      renderOffices("");
-      resetChat();
-    })();
-  </script>
-</body>
-</html>
+    const data = await geminiRes.json().catch(() => ({}));
+
+    if (!geminiRes.ok) {
+      const msg =
+        (data && data.error && data.error.message) ||
+        "Gemini request failed with status " + geminiRes.status;
+      return res.status(502).json({ error: "Gemini error: " + msg });
+    }
+
+    const parts =
+      data &&
+      data.candidates &&
+      data.candidates[0] &&
+      data.candidates[0].content &&
+      data.candidates[0].content.parts;
+
+    const reply = Array.isArray(parts)
+      ? parts.map((p) => p.text || "").join("").trim()
+      : "";
+
+    if (!reply) {
+      return res.status(502).json({ error: "Gemini returned an empty reply." });
+    }
+
+    return res.status(200).json({ reply });
+  } catch (err) {
+    return res.status(500).json({
+      error: "Server error: " + (err && err.message ? err.message : String(err))
+    });
+  }
+}
