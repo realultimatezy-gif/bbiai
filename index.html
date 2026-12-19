@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>BBi AI — Human Rights & Prevention Assistant</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/logo.png" />
@@ -22,7 +22,7 @@
         </div>
       </div>
       <div class="p-5 space-y-3 text-sm text-slate-300">
-        <p>Access human rights education, scam prevention, rent &amp; tenancy guidance, and citizen safety tips in 5 languages.</p>
+        <p>Access human rights education, scam prevention, rent &amp; tenancy guidance, and citizen safety tips in Nigerian local languages.</p>
         <button id="continue-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl">
           Continue to AI Assistant
         </button>
@@ -33,11 +33,11 @@
   <!-- Header -->
   <header class="bg-[#0B192C] border-b border-slate-800 sticky top-0 z-30">
     <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <img src="/logo.png" alt="BBi AI" class="w-9 h-9 rounded-full object-cover border-2 border-emerald-400/70 bg-white" />
-        <div>
-          <h1 class="font-bold text-base leading-tight">BBi AI</h1>
-          <p class="text-xs text-slate-400">Behind Bars Human Rights</p>
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="/logo.png" alt="BBi AI" class="w-9 h-9 rounded-full object-cover object-center border-2 border-emerald-400/70 bg-white shrink-0" />
+        <div class="min-w-0">
+          <h1 class="font-bold text-base leading-tight truncate">BBi AI</h1>
+          <p class="text-xs text-slate-400 truncate">Behind Bars Human Rights</p>
         </div>
       </div>
       <nav class="hidden md:flex items-center gap-2 text-sm">
@@ -46,41 +46,49 @@
         <button data-tab="about" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">About BBi</button>
         <button data-tab="contacts" class="tab-btn px-3 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800">Contacts</button>
       </nav>
-      <span class="text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full">
+      <span class="text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full shrink-0">
         Rights &amp; Aid
       </span>
     </div>
   </header>
 
   <!-- Main -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 pb-24 md:pb-8">
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 pb-28 md:pb-8">
     <!-- Tab 1: AI Assistant -->
     <section id="tab-chat" class="tab-panel space-y-3">
       <div class="bg-[#0B192C] border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-xs text-emerald-300">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Online — Rights &amp; Prevention</span>
+          <span>Online — Auto-saved locally</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <select id="language-select" class="bg-[#07111F] border border-slate-700 rounded-lg px-2.5 py-1 text-xs">
             <option>English</option>
             <option>Nigerian Pidgin</option>
             <option>Yoruba</option>
             <option>Igbo</option>
             <option>Hausa</option>
+            <option>Edo (Bini)</option>
+            <option>Urhobo</option>
+            <option>Itsekiri</option>
+            <option>Isoko</option>
+            <option>Efik</option>
+            <option>Ibibio</option>
+            <option>Ijaw</option>
+            <option>Tiv</option>
+            <option>Nupe</option>
+            <option>Kanuri</option>
+            <option>Fulfulde</option>
+            <option>Igala</option>
+            <option>Idoma</option>
+            <option>Ebira</option>
           </select>
-          <button id="reset-chat" class="text-xs px-2.5 py-1 rounded-lg border border-slate-700 hover:bg-slate-800">Reset</button>
+          <button id="download-chat" type="button" class="text-xs px-2.5 py-1 rounded-lg border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10">Download</button>
+          <button id="reset-chat" type="button" class="text-xs px-2.5 py-1 rounded-lg border border-slate-700 hover:bg-slate-800">Reset</button>
         </div>
       </div>
 
-      <div id="chat-messages" class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 h-[52vh] overflow-y-auto space-y-3">
-        <div class="flex items-start gap-2.5">
-          <img src="/logo.png" alt="BBi" class="w-8 h-8 rounded-full object-cover border border-emerald-500/40 bg-white shrink-0" />
-          <div class="bg-[#07111F] border border-slate-800 rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%]">
-            Welcome to BBi AI. Ask about fundamental rights, land scam checks, rent &amp; tenancy, or police stops in Nigeria.
-          </div>
-        </div>
-      </div>
+      <div id="chat-messages" class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 h-[50vh] overflow-y-auto space-y-3"></div>
 
       <div class="flex gap-2 overflow-x-auto pb-1">
         <button class="chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#0B192C] border border-emerald-500/40 text-emerald-300" data-prompt="Explain my fundamental rights during a police stop in Nigeria.">Fundamental Rights</button>
@@ -89,18 +97,22 @@
         <button class="chip shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#0B192C] border border-emerald-500/40 text-emerald-300" data-prompt="How should I protect my rights if arrested or detained?">Police Rights</button>
       </div>
 
-      <form id="chat-form" class="flex gap-2">
-        <input id="chat-input" type="text" placeholder="Ask a rights or safety question..." class="flex-1 bg-[#0B192C] border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500" />
-        <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-3 rounded-xl text-sm">Send</button>
+      <form id="chat-form" class="flex gap-2 items-center">
+        <button id="mic-btn" type="button" title="Voice dictation" class="bg-[#0B192C] border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15 px-3.5 py-3 rounded-xl text-sm shrink-0">
+          Mic
+        </button>
+        <input id="chat-input" type="text" placeholder="Ask a rights or safety question..." class="flex-1 min-w-0 bg-[#0B192C] border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500" />
+        <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-3 rounded-xl text-sm shrink-0">Send</button>
       </form>
+      <p id="mic-status" class="hidden text-xs text-emerald-300 px-1"></p>
     </section>
 
     <!-- Tab 2: Checklists -->
     <section id="tab-checklists" class="tab-panel hidden space-y-4">
       <div class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="font-bold text-emerald-300">Land Scam Prevention Checklist</h2>
-          <button data-ask="Give me a short Nigeria land scam prevention check." class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg">Ask AI</button>
+          <button data-ask="Give me a short Nigeria land scam prevention check." class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg shrink-0">Ask AI</button>
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Verify title documents independently</label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Inspect physical boundaries &amp; survey plan</label>
@@ -108,18 +120,18 @@
       </div>
 
       <div class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="font-bold text-emerald-300">Rent &amp; Tenancy Rights Checklist</h2>
-          <button data-ask="Explain tenant notice periods and eviction rules in Nigeria." class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg">Ask AI</button>
+          <button data-ask="Explain tenant notice periods and eviction rules in Nigeria." class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg shrink-0">Ask AI</button>
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Keep written tenancy agreement &amp; receipts</label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Confirm statutory quit/notice rules</label>
       </div>
 
       <div class="bg-[#0B192C] border border-slate-800 rounded-2xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="font-bold text-emerald-300">Police Stop &amp; Citizen Rights Checklist</h2>
-          <button data-ask="What should I do during a police stop in Nigeria?" class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg">Ask AI</button>
+          <button data-ask="What should I do during a police stop in Nigeria?" class="ask-ai text-xs bg-emerald-600 px-3 py-1 rounded-lg shrink-0">Ask AI</button>
         </div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Stay calm and polite</label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-emerald-500" /> Share location with trusted contact if safe</label>
@@ -160,7 +172,7 @@
   </main>
 
   <!-- Mobile Bottom Nav -->
-  <footer class="md:hidden fixed bottom-0 inset-x-0 bg-[#0B192C] border-t border-slate-800 grid grid-cols-4 text-xs z-30">
+  <footer class="md:hidden fixed bottom-0 inset-x-0 bg-[#0B192C] border-t border-slate-800 grid grid-cols-4 text-xs z-40 pb-[env(safe-area-inset-bottom)]">
     <button data-tab="chat" class="tab-btn py-3 text-emerald-300 font-semibold">Assistant</button>
     <button data-tab="checklists" class="tab-btn py-3 text-slate-300">Checklists</button>
     <button data-tab="about" class="tab-btn py-3 text-slate-300">About</button>
@@ -168,7 +180,33 @@
   </footer>
 
   <script>
-    const history = [];
+    const STORAGE_KEY = "bbi_chat_history_v1";
+    const WELCOME_MSG = "Welcome to BBi AI. Ask about fundamental rights, land scam checks, rent & tenancy, or police stops in Nigeria.";
+    let history = [];
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (Array.isArray(saved)) history = saved;
+    } catch (e) {
+      history = [];
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-40)));
+      } catch (e) {}
+    }
+
+    function formatReply(text) {
+      const escaped = String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped
+        .replace(/\*\*(.*?)\*\*/g, "<strong class='text-white font-semibold'>$1</strong>")
+        .replace(/^\* /gm, "• ");
+    }
+
     const modal = document.getElementById("welcome-modal");
     if (!sessionStorage.getItem("bbi_welcome_seen")) modal.classList.remove("hidden");
     document.getElementById("continue-btn").addEventListener("click", () => {
@@ -179,6 +217,18 @@
     function switchTab(tab) {
       document.querySelectorAll(".tab-panel").forEach((el) => el.classList.add("hidden"));
       document.getElementById("tab-" + tab).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        if (btn.closest("footer")) {
+          btn.classList.toggle("text-emerald-300", active);
+          btn.classList.toggle("font-semibold", active);
+          btn.classList.toggle("text-slate-300", !active);
+        } else {
+          btn.classList.toggle("bg-emerald-600", active);
+          btn.classList.toggle("text-white", active);
+          btn.classList.toggle("text-slate-300", !active);
+        }
+      });
     }
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -194,16 +244,16 @@
       } else {
         wrap.className = "flex items-start gap-2.5";
         wrap.innerHTML = `
-          <img src="/logo.png" alt="BBi" class="w-8 h-8 rounded-full object-cover border border-emerald-500/40 bg-white shrink-0" />
+          <img src="/logo.png" alt="BBi" class="w-8 h-8 rounded-full object-cover object-center border border-emerald-500/40 bg-white shrink-0" />
           <div class="bg-[#07111F] border border-slate-800 rounded-2xl px-3.5 py-2.5 text-sm max-w-[85%] space-y-2">
-            <div class="reply-text whitespace-pre-wrap"></div>
+            <div class="reply-text whitespace-pre-wrap leading-relaxed"></div>
             <div class="flex gap-3 text-[11px] text-emerald-300">
               <button type="button" class="copy-btn">Copy</button>
               <button type="button" class="share-btn">Share</button>
               <button type="button" class="listen-btn">Listen</button>
             </div>
           </div>`;
-        wrap.querySelector(".reply-text").textContent = text;
+        wrap.querySelector(".reply-text").innerHTML = formatReply(text);
         wrap.querySelector(".copy-btn").onclick = () => navigator.clipboard?.writeText(text);
         wrap.querySelector(".share-btn").onclick = () => {
           if (navigator.share) navigator.share({ text });
@@ -220,11 +270,19 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
+    function renderInitialChat() {
+      chatBox.innerHTML = "";
+      appendMessage("assistant", WELCOME_MSG);
+      history.forEach((m) => appendMessage(m.role, m.content));
+    }
+    renderInitialChat();
+
     async function sendMessage(text) {
       const clean = String(text || "").trim();
       if (!clean) return;
       appendMessage("user", clean);
       history.push({ role: "user", content: clean });
+      saveHistory();
 
       const language = document.getElementById("language-select").value;
       try {
@@ -237,6 +295,7 @@
         const reply = res.ok && data.reply ? data.reply : (data.error || `Request failed (${res.status})`);
         appendMessage("assistant", reply);
         history.push({ role: "assistant", content: reply });
+        saveHistory();
       } catch (err) {
         appendMessage("assistant", "Network error: " + err.message);
       }
@@ -249,13 +308,85 @@
       input.value = "";
       sendMessage(val);
     });
+
+    // Voice Dictation (SpeechRecognition)
+    const micBtn = document.getElementById("mic-btn");
+    const micStatus = document.getElementById("mic-status");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      micBtn.addEventListener("click", () => {
+        micStatus.textContent = "Voice dictation is not supported in this browser. Try Chrome on Android or Safari.";
+        micStatus.classList.remove("hidden");
+      });
+    } else {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      let listening = false;
+
+      recognition.onstart = () => {
+        listening = true;
+        micBtn.textContent = "Stop";
+        micBtn.classList.add("bg-red-600", "text-white", "border-red-500");
+        micStatus.textContent = "Listening... speak clearly.";
+        micStatus.classList.remove("hidden");
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0]?.[0]?.transcript || "";
+        const input = document.getElementById("chat-input");
+        input.value = (input.value ? input.value + " " : "") + transcript;
+        input.focus();
+      };
+
+      recognition.onerror = (event) => {
+        micStatus.textContent = "Mic error: " + (event.error || "unable to hear audio");
+        micStatus.classList.remove("hidden");
+      };
+
+      recognition.onend = () => {
+        listening = false;
+        micBtn.textContent = "Mic";
+        micBtn.classList.remove("bg-red-600", "text-white", "border-red-500");
+        if (micStatus.textContent.startsWith("Listening")) micStatus.classList.add("hidden");
+      };
+
+      micBtn.addEventListener("click", () => {
+        if (listening) {
+          recognition.stop();
+        } else {
+          recognition.lang = "en-NG";
+          recognition.start();
+        }
+      });
+    }
+
     document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => sendMessage(b.dataset.prompt)));
     document.querySelectorAll(".ask-ai").forEach((b) => b.addEventListener("click", () => {
       switchTab("chat");
       sendMessage(b.dataset.ask);
     }));
+
+    document.getElementById("download-chat").addEventListener("click", () => {
+      const lines = ["BBi AI — Human Rights & Prevention Transcript", "Saved: " + new Date().toLocaleString(), ""];
+      if (!history.length) {
+        lines.push("BBi AI: " + WELCOME_MSG);
+      } else {
+        history.forEach((m) => lines.push((m.role === "user" ? "You: " : "BBi AI: ") + m.content));
+      }
+      const blob = new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bbi-ai-case-note.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
     document.getElementById("reset-chat").addEventListener("click", () => {
-      history.length = 0;
+      history = [];
+      saveHistory();
       chatBox.innerHTML = "";
       appendMessage("assistant", "Chat reset. How can BBi AI help?");
     });
